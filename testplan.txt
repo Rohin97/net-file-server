@@ -1,0 +1,31 @@
+When we were first starting the project we tested our connection status using merely one file at a time to keep scalability issues from throwing a wrench in things. As can be seen in our test client code below, we used a combination of two files open at the same time to test both permissions flags and also check that our fileTable was working as intended. This particular part of the testing process was particularly important since it allowed us to discover an issue with our fileTable at the last second where we were incorrectly attempting to access fileTable entries that had already been deleted which led to a NULL check in the removeFT method that would not have been there otherwise, saving the server from segfaulting every time more than one file was being used at a time.
+
+#include <sys/socket.h>
+#include <string.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <fcntl.h>
+#include "libnetfiles.c"
+
+int main(){
+  netserverinit("man.cs.rutgers.edu", 0);
+  
+  int fd = netopen("foobar.txt", O_WRONLY);
+  int fd2 = netopen("helloworld.txt", O_RDONLY);
+  
+  printf("fd = %d\n", fd);
+  printf("fd2 = %d\n", fd2);
+  
+  char * writeBuffer = "hello from the other side";
+  int bitsWritten =  netwrite(fd, writeBuffer, strlen(writeBuffer));
+  printf("TEST.C: bitsWritten = %d\n", bitsWritten);
+  
+  char readBuffer[500];
+  netread(fd2, readBuffer, 50);
+  printf("TEST.C: readBuffer: %s\n", readBuffer);
+  
+  netclose(fd);
+  netclose(fd2);
+  
+  return 0;
+}
